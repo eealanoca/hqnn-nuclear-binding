@@ -1,0 +1,17 @@
+name: quantum_computing
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10.22
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - torch==2.14.1+cpu
+      - PennyLane==0.42.3
+      - pennylane-lightning==0.42.0
+      - autoray==0.7.2
+      - autograd==1.9.1
+      - numpy==2.2.6
+      - pandas==2.3.3
+      - scipy==1.15.3
+      - scikit-learn==1.7.2

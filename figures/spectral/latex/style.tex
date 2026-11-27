@@ -1,0 +1,42 @@
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,babel,positioning}
+\usepackage{quantikz}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{spectralBlue}{RGB}{39,82,114}
+\definecolor{spectralOrange}{RGB}{177,73,39}
+\definecolor{spectralTeal}{RGB}{28,111,115}
+\definecolor{spectralGray}{RGB}{126,133,141}
+\newcommand{\spectraldata}{\spectralroot/data}
+\newcommand{\spectralfigure}[1]{%
+  \begin{adjustbox}{max width=\linewidth}%
+    \input{\spectralroot/latex/#1.tex}%
+  \end{adjustbox}%
+}
+
+\pgfplotsset{
+  spectral axis/.style={
+    font=\small,
+    tick label style={font=\scriptsize},
+    label style={font=\small},
+    title style={font=\small},
+    legend style={font=\scriptsize,draw=none,fill=none,cells={anchor=west}},
+    axis line style={black!72,line width=0.45pt},
+    tick style={black!72,line width=0.45pt},
+    tick align=outside,
+    scaled ticks=false,
+    /pgf/number format/1000 sep={},
+    grid style={black!13,line width=0.25pt},
+    every axis plot/.append style={line width=0.85pt},
+  },
+  spectral wide pair/.style={
+    spectral axis,scale only axis,width=.40\linewidth,height=.241\linewidth,
+  },
+  spectral six/.style={
+    spectral axis,scale only axis,width=.235\linewidth,height=.146\linewidth,
+  },
+}

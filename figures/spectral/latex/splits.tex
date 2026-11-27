@@ -1,0 +1,45 @@
+\begingroup
+\newcommand{\addspectralpartition}[4]{%
+  \addplot[only marks,color=#2,mark=#3,mark size=#4,mark options={solid}]
+    table[x=N,y=Z] {\spectraldata/#1.dat};%
+}
+\begin{tikzpicture}
+\ifdefined\SpectralPartitionColumn
+\begin{groupplot}[
+  group style={group size=1 by 2,vertical sep=21pt},
+  spectral axis,scale only axis,width=.81\linewidth,height=71pt,
+  xmin=1,xmax=170,ymin=1,ymax=114,
+  xtick={20,60,100,140},ytick={20,60,100},
+  grid=major,
+]
+\else
+\begin{groupplot}[
+  group style={group size=2 by 1,horizontal sep=.105\linewidth},
+  spectral wide pair,
+  xmin=1,xmax=170,ymin=1,ymax=114,
+  xtick={20,60,100,140},ytick={20,40,60,80,100},
+  xlabel={$N$},grid=major,
+]
+\fi
+\ifdefined\SpectralPartitionColumn
+\nextgroupplot[title={(a) AME2020},ylabel={$Z$},legend pos=north west,xticklabel=\empty]
+\else
+\nextgroupplot[title={(a) AME2020},ylabel={$Z$},legend pos=north west]
+\fi
+\addspectralpartition{neutron_rich_fit}{spectralGray}{*}{.53pt}
+\addlegendentry{Training}
+\addspectralpartition{neutron_rich_validation}{spectralTeal}{square*}{.79pt}
+\addlegendentry{Validation}
+\addspectralpartition{neutron_rich_test}{spectralOrange}{triangle*}{1.03pt}
+\addlegendentry{Test}
+\ifdefined\SpectralPartitionColumn
+\nextgroupplot[title={(b) AME2016 $\to$ AME2020},xlabel={$N$},ylabel={$Z$}]
+\else
+\nextgroupplot[title={(b) AME2016 $\to$ AME2020},yticklabel=\empty]
+\fi
+\addspectralpartition{temporal_fit}{spectralGray}{*}{.53pt}
+\addspectralpartition{temporal_validation}{spectralTeal}{square*}{.79pt}
+\addspectralpartition{temporal_test}{spectralOrange}{triangle*}{1.03pt}
+\end{groupplot}
+\end{tikzpicture}
+\endgroup

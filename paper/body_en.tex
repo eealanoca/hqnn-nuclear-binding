@@ -1,0 +1,275 @@
+\begin{abstract}
+Corrections to nuclear binding energies can partly cancel in the two-neutron separation energy. This effect is studied in a four-qubit neural network fitted to the residuals of a liquid-drop model. An exact Fourier expansion allows all products involving two or more learned angles to be removed while the fitted weights remain fixed. Truncation increases the binding-energy error under interpolation, on a neutron-rich holdout and on nuclides with new experimental entries between the 2016 and 2020 Atomic Mass Evaluations. On the \Spectral{temporal-B-n} temporal test nuclides, the root-mean-square error rises from \Spectral{temporal-B-HQNN} to \Spectral{temporal-B-HQNN-order-1}\,MeV. For \Spectral{temporal-S2n-n} two-neutron separation energies, it rises from \Spectral{temporal-S2n-HQNN} to \Spectral{temporal-S2n-HQNN-order-1}\,MeV. When trained from initialization, a classical additive Fourier model achieves \Spectral{temporal-B-Fourier-additive}\,MeV for temporal binding energies, and a classical model with all 81 coefficients free achieves \Spectral{temporal-B-Fourier-free}\,MeV. Thus the fitted circuit relies on multi-angle terms, although a separately trained encoder recovers comparable binding-energy accuracy with an additive readout.
+\end{abstract}
+
+\begin{keyword}
+Nuclear masses \sep Two-neutron separation energy \sep Hybrid quantum neural network \sep Fourier expansion
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+
+A liquid-drop formula captures global trends in nuclear binding energy \(B\). Its residuals contain local variation associated with shell structure, pairing and deformation \cite{Weizsacker1935,Bethe1936,Utama2016}. These corrections affect both absolute binding energies and the two-neutron separation energy \(S_{2n}\), a difference of binding energies along an isotopic chain. Kernel ridge regression and physics-informed neural networks have been used to improve mass estimates \cite{Wu2020,Huang2025}. Hybrid quantum models have been compared with classical predictors on AME2020 and used to correct the WS4 mass model \cite{Akkoyun2027,Ji2026}. Fourier methods have also been used to diagnose mass residuals and to interpolate them over the nuclear chart \cite{Singh2026,Niarchos2026}.
+
+Earlier mass benchmarks used the transition from AME2016 to AME2020 to evaluate predictions for 71 newly tabulated experimental masses \cite{Yuksel2024}. Here the earlier evaluation supplies the training and validation labels. The quantity of interest is the change in error when selected terms of a fitted predictor are removed. This distinction matters for \(S_{2n}\), since a correction that improves absolute binding energies may largely cancel between neighboring isotopes.
+
+Angle-encoded circuits have finite Fourier representations \cite{Schuld2021,Schreiber2023,Wiedmann2025}, and interaction order has been used to assess quantum models on tabular data \cite{Mancilla2026}. We use this representation to remove precisely the terms involving two or more learned angles, with the remaining weights fixed. We then train classical models on the same family of angular features to examine how refitting changes the interpretation of this intervention.
+
+\section{Models}
+\label{sec:models}
+
+\subsection{Liquid-drop reference and regression target}
+
+Let \(Z\) and \(N\) denote proton and neutron numbers, \(A=Z+N\) the mass number, and \(\delta=[(-1)^Z+(-1)^N]/2\) the pairing indicator. The liquid-drop model (LDM) gives the reference energy
+\begin{equation}
+\begin{aligned}
+B_{\rm LDM}(Z,N)={}&a_v A-a_sA^{2/3}
+-a_c\frac{Z(Z-1)}{A^{1/3}}\\
+&-a_a\frac{(N-Z)^2}{A}
++a_p\frac{\delta}{\sqrt A}.
+\end{aligned}
+\label{eq:ldm}
+\end{equation}
+The five coefficients multiply the volume, surface, Coulomb, asymmetry and pairing terms. If \(\mathbf F\) contains the corresponding regressors, \(\widehat{\mathbf a}\) minimizes
+\(\|\mathbf F_{\mathcal T}\mathbf a-\mathbf B_{{\rm exp},\mathcal T}\|_2^2\)
+over the training set \(\mathcal T\). Each learned model estimates the residual \(r=B_{\rm exp}-B_{\rm LDM}\), in MeV, using
+\begin{equation}
+\mathbf x=(Z,N,A,I,\delta,d_Z,d_N)^{\mathrm{T}},
+\qquad I=(N-Z)/A ,
+\label{eq:features}
+\end{equation}
+with \(d_q=\min_{m\in\mathcal M}|q-m|\) for \(q=Z,N\) and
+\(\mathcal M=\{2,8,20,28,50,82,126\}\).
+Features are standardized using training-set statistics. Neural models also use targets \(\widetilde r=(r-\mu_r)/s_r\), where \(\mu_r\) and \(s_r\) are the training mean and scale of the residuals. The output \(g\) is converted to \(\widehat B=B_{\rm LDM}+\mu_r+s_rg\).
+
+\begin{figure*}[!tbp]
+\centering
+\spectralfigure{architecture}
+\caption{Hybrid predictor for \(B\). (a) Mapping from seven standardized descriptors to the estimated binding energy. (b) Four-qubit circuit with input encoding, three variational layers and Pauli-\(Z\) readout. Filled dots and circled crosses denote CNOT controls and targets. The gates act from left to right.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Hybrid network and circuit}
+
+The hybrid quantum--classical neural network (HQNN) consists of an encoder, a circuit and a linear readout (Fig.~\ref{fig:architecture}). For standardized input \(\widetilde{\mathbf x}\),
+\begin{equation}
+\begin{aligned}
+\mathbf h &= \sigma(W_1\widetilde{\mathbf x}+\mathbf b_1),\\
+\boldsymbol\phi &=\pi\tanh(W_2\mathbf h+\mathbf b_2),
+\end{aligned}
+\label{eq:encoder}
+\end{equation}
+where \(\sigma(t)=t/(1+e^{-t})\) is the sigmoid linear unit. The matrices \(W_1\) and \(W_2\) have dimensions \(16\times7\) and \(4\times16\), respectively. The encoder maps each nuclide to four angles in \((-\pi,\pi)\) and has 196 trainable parameters.
+
+The encoding \(E(\boldsymbol\phi)=\bigotimes_{j=0}^{3}R_Y(\phi_j)\) acts on \(|0\rangle^{\otimes4}\). The subsequent three layers implement
+\begin{equation}
+U(\boldsymbol\theta)=C_3V_3C_2V_2C_1V_1,\qquad
+V_\ell=\bigotimes_{j=0}^{3}V_{\ell j}.
+\label{eq:ansatz}
+\end{equation}
+Here \(V_{\ell j}=R_Z(\omega_{\ell j})R_Y(\theta_{\ell j})R_Z(\alpha_{\ell j})\).
+In \(C_\ell\), the four CNOTs are applied in control order \(j=0,1,2,3\) with target \((j+\ell)\bmod4\). There are 36 trainable rotation angles. The 12 CNOTs have fixed locations. The output state \(|\psi\rangle=UE|0\rangle^{\otimes4}\) gives
+\begin{equation}
+m_j=\langle\psi|Z_j|\psi\rangle,\qquad
+g=b+\sum_{j=0}^{3}w_jm_j.
+\label{eq:readout}
+\end{equation}
+Here \(Z_j\) is the Pauli-\(Z\) operator on qubit \(j\). The five readout parameters bring the nominal count to \(196+36+5=237\). Four terminal \(R_Z\) phases are unobservable because the remaining CNOTs permute computational-basis states and the readout is diagonal. Parameter counts therefore describe the optimization variables.
+
+\subsection{Exact angular expansion and classical controls}
+
+Set \(O=b\mathbb{I}+\sum_jw_jZ_j\). A single qubit prepared in \(R_Y(t)|0\rangle\) has density matrix
+\(\tfrac12(\mathbb{I}+\sin t\,X+\cos t\,Z)\).
+Substituting the product density matrix into \(\operatorname{Tr}(U^\dagger O U\,\rho)\) yields
+\begin{equation}
+\begin{aligned}
+g(\boldsymbol\phi)&=
+\sum_{\mathbf a\in\{0,1,2\}^4}c_{\mathbf a}
+\prod_{j=0}^{3}u_{a_j}(\phi_j),\\
+\mathbf u(t)&=(1,\sqrt{2}\sin t,\sqrt{2}\cos t).
+\end{aligned}
+\label{eq:fourier}
+\end{equation}
+The basis is orthonormal under the uniform measure on the angle torus and on the product grid \(\mathcal G=\{0,\pm2\pi/3\}^4\) with equal weights. The coefficients follow from the discrete projection
+\begin{equation}
+c_{\mathbf a}=\frac{1}{81}\sum_{\mathbf t\in\mathcal G}
+g(\mathbf t)\prod_{j=0}^{3}u_{a_j}(t_j).
+\label{eq:quadrature}
+\end{equation}
+At training time, we evaluate the circuit by state-vector simulation at the 81 grid points and use Eq.~\eqref{eq:fourier} at the encoded inputs. The projection is differentiable and was checked against direct PennyLane evaluation \cite{Bergholm2018}.
+
+Each angle admits only frequencies \(-1,0,1\). The order \(d(\mathbf a)=\#\{j:a_j\ne0\}\) counts the active angles in a product, with \(\binom{4}{d}2^d\) basis functions at order \(d\). Of the 81 functions, 72 involve two or more angles. Since each angle depends on the full vector \(\mathbf x\), even order-one terms can couple several original descriptors.
+
+We fit three classical Fourier readouts, each with its own encoder of the form in Eq.~\eqref{eq:encoder}. The unrestricted model learns all 81 coefficients. The additive model learns the nine constant and single-angle coefficients. The third model retains products with an even number of sine factors, giving \((3^4+1)/2=41\) coefficients and 237 nominal parameters in total. This restriction imposes symmetry under simultaneous reversal of the four encoded angles and serves as a parameter-count control. All three encoders and readouts are trained jointly from initialization.
+
+The other controls are two multilayer perceptrons (MLPs) with sigmoid linear hidden units and a scalar linear output, and Gaussian kernel ridge regression (KRR). For KRR,
+\begin{equation}
+\begin{aligned}
+K_{ij} &= \exp[-\gamma\|\widetilde{\mathbf x}_i-\widetilde{\mathbf x}_j\|^2],\\
+(K+\eta\mathbb{I})\boldsymbol\beta &= \mathbf r_{\mathcal T},\\
+\widehat r(\mathbf x)&=\sum_{i\in\mathcal T}\beta_i
+K(\widetilde{\mathbf x},\widetilde{\mathbf x}_i).
+\end{aligned}
+\label{eq:krr}
+\end{equation}
+KRR fits one expansion weight per training nuclide and predicts the residual directly in MeV.
+
+\begin{table}[!tbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Model structures and fitted coefficients. The learned corrections all use the same five fitted liquid-drop coefficients, counted separately.}
+\label{tab:models}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Model & Structure & Parameters\\
+\midrule
+LDM & Five regressors, Eq.~\eqref{eq:ldm} & 5\\
+MLP-237 & \(7\to16\to6\to1\) & \(128+102+7=237\)\\
+MLP-801 & \(7\to32\to16\to1\) & \(256+528+17=801\)\\
+KRR & Gaussian kernel, Eq.~\eqref{eq:krr} & \(n_{\rm train}\)\\
+Fourier-free & Shared encoder design, 81 basis functions & \(196+81=277\)\\
+Fourier-additive & Constant and single-angle terms & \(196+9=205\)\\
+Fourier-even & Even under angle reversal & \(196+41=237\)\\
+HQNN & Encoder, three circuit layers, linear readout & \(196+36+5=237\)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Removing and attenuating angular interactions}
+
+Write \(g_d\) for the partial sum in Eq.~\eqref{eq:fourier} at order \(d\). We compare predictions
+\begin{equation}
+\begin{aligned}
+\widehat B_{\lambda}&=B_{\rm LDM}+L+\lambda H,\\
+L&=\mu_r+s_r(g_0+g_1),\\
+H&=s_r(g_2+g_3+g_4),
+\end{aligned}
+\label{eq:filter}
+\end{equation}
+holding the fitted parameters fixed. The full readout has \(\lambda=1\). Setting \(\lambda=0\) retains the constant and single-angle terms. To obtain a third prediction, we estimate a shared \(\lambda\in[0,1]\) from validation. Let \(Dq(Z,N)=q(Z,N)-q(Z,N-2)\), so that \(S_{2n}=DB\). With low-order binding error \(e=B_{\rm exp}-B_{\rm LDM}-L\), minimize
+\begin{equation}
+J(\lambda)=
+\big\langle(e-\lambda H)^2\big\rangle_{\mathcal V}
++\big\langle(De-\lambda DH)^2\big\rangle_{\mathcal P_{\mathcal V}},
+\label{eq:lambda}
+\end{equation}
+where \(\mathcal P_{\mathcal V}\) contains the pairs with both endpoints in validation. The separate means give the two errors equal weight in \({\rm MeV}^2\). This one-dimensional quadratic can be solved analytically. In the absence of curvature, we retain \(\lambda=1\).
+
+\section{Evaluation}
+
+\subsection{Data and partitions}
+
+Binding energies come from the 2016 and 2020 editions of the Atomic Mass Evaluation (AME) \cite{Ame2016,Huang2021AME,Wang2021AME}. We multiply the tabulated binding energy per nucleon by \(A\) and convert keV to MeV. We require \(Z,N\geq8\) and numeric binding energies and uncertainties, and exclude entries marked as extrapolations. This gives \Spectral{AME2016} nuclides in AME2016 and \Spectral{AME2020} in AME2020.
+
+\begin{enumerate}
+\item \textit{Interpolation.} Five shuffled AME2020 folds serve as test sets. A random 20\% of each remaining development set is used for internal validation.
+\item \textit{Neutron-rich holdout.} We test on the AME2020 nuclei at or above the 85th percentile of \(I\), including ties. The same rule applied to the remaining nuclei determines the validation set.
+\item \textit{Temporal holdout.} The test set comprises nuclides with eligible experimental entries in AME2020 and absent from the eligible experimental set in AME2016. Within the older evaluation, the three highest-\(N\) members of chains with at least eight eligible entries form the validation set.
+\end{enumerate}
+
+The neutron-rich holdout shifts the distribution of \(I\), while the temporal holdout samples newly available entries across the nuclear chart (Fig.~\ref{fig:splits}).
+
+\begin{partitionfigure}
+\centering
+\partitiongraphic
+\caption{Data partitions for the two extrapolation tests. (a) Holdout by neutron excess within AME2020. (b) Experimental-entry holdout from AME2016 to AME2020.}
+\label{fig:splits}
+\end{partitionfigure}
+
+\newcommand{\comparisonfigure}{%
+\begin{figure*}[!htbp]
+\centering
+\spectralfigure{model_comparison}
+\caption{Classical controls relative to the full HQNN. Points are differences in RMSE and bars are paired 95\% bootstrap intervals by isotopic chain. Negative differences favor the classical control.}
+\label{fig:comparison}
+\end{figure*}%
+}
+\ifpreprint\else\comparisonfigure\fi
+
+\subsection{Training, scoring and uncertainty}
+
+Each split supplies its own LDM coefficients and scaling constants. Each neural model minimizes the mean squared standardized residual with AdamW for 60 epochs, using batches of 512, an initial learning rate of \(0.012\) with cosine annealing, and weight decay of \(10^{-4}\). We repeat each fit with seeds 42, 101 and 202 and retain the epoch with the lowest validation root-mean-square error (RMSE) in \(B\). For KRR the same criterion selects \(\gamma\in\{0.03,0.1,0.3,1\}\) and \(\eta\in\{0.001,0.01,0.1\}\). The same validation set determines the attenuation of the fitted HQNN.
+
+For each test \(S_{2n}\) target, \((Z,N)\) is in the test set and both binding energies are experimental entries in the same AME edition. The prediction is the difference of the two binding energies estimated by the same fitted model. The \((Z,N-2)\) partner may occur in training or validation, so disjoint sets refer to the scored centers.
+
+For either observable \(Y\), we report
+\begin{equation}
+{\rm RMSE}(Y)=\left[\frac{1}{M}\sum_{i,s}
+\big(\widehat Y_{is}-Y_i\big)^2\right]^{1/2},
+\label{eq:rmse}
+\end{equation}
+where \(M\) counts predictions across test centers \(i\) and seeds \(s\). The score gives each prediction equal weight regardless of its AME uncertainty. For interpolation, each center is evaluated in its held-out fold. Paired 95\% percentile intervals for RMSE differences use 2,000 bootstrap replicates, resampling isotopic chains with replacement and retaining all predictions for each sampled \(Z\). These are pointwise intervals conditional on the fitted models and evaluated masses.
+
+The additive and even Fourier fits and the restriction to pairs with both endpoints in the test set were added during revision as exploratory checks on the original comparisons. The supplementary scripts specify the basis masks, splits, seeds and bootstrap procedure and export the values plotted in the figures.
+
+\section{Results}
+
+\subsection{Model comparisons}
+
+The HQNN has a lower interpolation RMSE in \(B\) than the parameter-matched MLP (\Spectral{interpolation-B-HQNN} versus \Spectral{interpolation-B-MLP-237}\,MeV). KRR gives the lowest RMSE in interpolation for both observables and in neutron-rich \(B\) (Table~\ref{tab:metrics}). MLP-801 gives the lowest neutron-rich \(S_{2n}\) error, and MLP-237 gives the lowest temporal \(S_{2n}\) error.
+
+\begin{table}[!tbp]
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\caption{Pooled test RMSE in MeV. The row \(n\) counts distinct test nuclides. For \(S_{2n}\), it counts test centers with an eligible \(N-2\) partner.}
+\label{tab:metrics}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Interpolation} & \multicolumn{2}{c}{Neutron-rich} & \multicolumn{2}{c}{Temporal}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & \(B\) & \(S_{2n}\) & \(B\) & \(S_{2n}\) & \(B\) & \(S_{2n}\)\\
+\(n\) & \Spectral{interpolation-B-n} & \Spectral{interpolation-S2n-n} &
+\Spectral{neutron_rich-B-n} & \Spectral{neutron_rich-S2n-n} &
+\Spectral{temporal-B-n} & \Spectral{temporal-S2n-n}\\
+\midrule
+\SpectralRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\ifpreprint\comparisonfigure\fi
+
+The free Fourier model yields a lower RMSE than the HQNN for both observables in all three protocols (Fig.~\ref{fig:comparison}). On the temporal holdout, the paired differences are \(\Spectral{temporal-B-Fourier-free-delta}\) \(\Spectral{temporal-B-Fourier-free-ci}\)\,MeV in \(B\) and \(\Spectral{temporal-S2n-Fourier-free-delta}\) \(\Spectral{temporal-S2n-Fourier-free-ci}\)\,MeV in \(S_{2n}\), with 95\% intervals in brackets.
+
+With the same nominal parameter count as the HQNN, Fourier-even has a lower point estimate of RMSE in all six comparisons. Its paired temporal intervals include zero for both observables. Retraining the additive model gives a temporal binding-energy RMSE of \Spectral{temporal-B-Fourier-additive}\,MeV, compared with \Spectral{temporal-B-HQNN-order-1}\,MeV after truncating the fitted circuit. The difference between the retrained additive model and the full circuit is \(-0.013\) MeV (95\% interval \(-0.152\) to \(0.121\)).
+
+\subsection{Effect of the interaction terms}
+
+Removing orders two through four increases the RMSE in \(B\) in all three protocols, with paired intervals that exclude zero (Table~\ref{tab:deltas}). In \(S_{2n}\), the changes are smaller, and the neutron-rich interval includes zero. The higher-order contribution enters \(S_{2n}\) through \(DH\), which can be small when neighboring isotopes receive similar corrections.
+
+\begin{table}[!tbp]
+\centering\scriptsize\setlength{\tabcolsep}{2.7pt}
+\caption{Change in RMSE relative to the full circuit, in MeV, with paired 95\% intervals in brackets. Protocols are interpolation (1), neutron-rich (2) and temporal (3). Values are rounded to three decimals.}
+\label{tab:deltas}
+\begin{tabular}{ccrr}
+\toprule
+Protocol & Observable & Order 1 & Calibrated \\
+\midrule
+\SpectralChanges
+\bottomrule
+\end{tabular}
+\end{table}
+
+Validation retains \(\lambda=1\) in 20 of 21 fits and selects \(\lambda=0.992\) in the remaining fit. The calibrated and full-circuit scores agree to three decimals. Figure~\ref{fig:effect} shows test sensitivity to a common \(\lambda\) alongside the score obtained with fit-specific validation choices.
+
+\begin{figure*}[!htbp]
+\centering
+\spectralfigure[.88\linewidth]{spectral_effect}
+\caption{Test RMSE as a function of the attenuation factor. Solid curves apply a common \(\lambda\) to all fits. Dashed lines show the score obtained with values of \(\lambda\) selected separately on validation. Vertical scales differ across panels.}
+\label{fig:effect}
+\end{figure*}
+
+\subsection{Sensitivity to the choice of isotope pairs}
+
+Of the 44 temporal \(S_{2n}\) targets, three have an \(N-2\) partner in training, 29 in validation and 12 in the test set. Restricting the comparison to the last group leaves nine isotopic chains. Removing higher orders increases RMSE by \(0.253\) MeV (paired 95\% interval \(0.117\) to \(0.549\)). The unrestricted Fourier model reduces RMSE by \(0.506\) MeV relative to the full circuit, but its signed difference has a wide interval (\(-1.056\) to \(0.036\) MeV). The smaller sample thus limits the precision of the model comparison.
+
+\ifpreprint\Needspace{6\baselineskip}\fi
+\section{Discussion and conclusions}
+
+The fitted circuit relies on interactions between learned angles to correct absolute binding energies. Removing them raises binding-energy RMSE in each partition and more than doubles it on the temporal holdout. The effect on \(S_{2n}\) depends on how the correction varies along an isotopic chain. On the neutron-rich holdout, the mean squared higher-order contribution is \(2.163~\mathrm{MeV}^2\) for \(B\) and \(0.317~\mathrm{MeV}^2\) after taking the two-neutron difference. This cancellation explains why a substantial correction to individual masses can have a modest effect on separation energies.
+
+The additive refit changes the interpretation of truncation. An encoder can reorganize the same nuclear inputs and attain a similar temporal binding-energy error using only single-angle terms. The large loss after truncation measures the dependence of the trained circuit on its own angular coordinates.
+
+The order of a Fourier term counts learned angles, each of which mixes nuclear descriptors. Its contribution therefore characterizes this predictor in its fitted coordinates. Attributing it to a shell effect, a particular nuclear interaction or a benefit of entanglement would require an independent physical or circuit-level test. The comparison also depends on the five-parameter liquid-drop reference. A more accurate mass formula could leave residuals with different structure. All evaluations use one noiseless four-qubit architecture, and the chronological comparison is retrospective.
+
+\section*{Data and code availability}
+
+The project repository contains the training and analysis code, test predictions and fit metadata. The repository README gives the commands used to reproduce the reported scores and figures, along with download locations and checksums for both editions of the \href{https://www-nds.iaea.org/amdc/}{Atomic Mass Evaluation}.

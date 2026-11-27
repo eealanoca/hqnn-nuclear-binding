@@ -1,0 +1,29 @@
+\begingroup
+\newcommand{\addspectrumcurve}[2]{%
+  \addplot[spectralBlue,no marks]
+    table[x=weight,y=rmse] {\spectraldata/effect_#1_#2.dat};
+  \addplot[spectralOrange,dashed,no marks]
+    table[x=weight,y=calibrated] {\spectraldata/effect_#1_#2.dat};
+}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=3 by 2,horizontal sep=.075\linewidth,vertical sep=.066\linewidth},
+  spectral six,xmin=-.02,xmax=1.02,
+  xtick={0,.25,.5,.75,1},
+  grid=major,max space between ticks=30pt,y tick label style={/pgf/number format/fixed},
+]
+\nextgroupplot[title={(a) Interpolation},ylabel={RMSE $B$ (MeV)},xticklabels={,,,,}]
+\addspectrumcurve{interpolation}{B}
+\nextgroupplot[title={(b) Neutron-rich},xticklabels={,,,,}]
+\addspectrumcurve{neutron_rich}{B}
+\nextgroupplot[title={(c) Temporal},xticklabels={,,,,}]
+\addspectrumcurve{temporal}{B}
+\nextgroupplot[xlabel={$\lambda$},ylabel={RMSE $S_{2n}$ (MeV)}]
+\addspectrumcurve{interpolation}{S2n}
+\nextgroupplot[xlabel={$\lambda$}]
+\addspectrumcurve{neutron_rich}{S2n}
+\nextgroupplot[xlabel={$\lambda$}]
+\addspectrumcurve{temporal}{S2n}
+\end{groupplot}
+\end{tikzpicture}
+\endgroup

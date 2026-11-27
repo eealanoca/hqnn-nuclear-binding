@@ -1,0 +1,22 @@
+\begingroup
+\newcommand{\addtemporalpoints}[1]{%
+  \addplot[black!60,densely dashed,no marks,forget plot] coordinates {(3,0) (167,0)};
+  \addplot[only marks,mark=o,mark size=1.55pt,spectralBlue,mark options={opacity=.77}]
+    table[x=N,y=hqnn] {\spectraldata/temporal_#1.dat};
+  \addplot[only marks,mark=triangle,mark size=1.65pt,spectralOrange,mark options={opacity=.77}]
+    table[x=N,y=fourier] {\spectraldata/temporal_#1.dat};
+}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1,horizontal sep=.105\linewidth},
+  spectral wide pair,xmin=3,xmax=167,xtick={20,60,100,140},
+  xlabel={$N$},grid=major,max space between ticks=33pt,
+]
+\nextgroupplot[title={(a) $B$},ylabel={Signed error (MeV)},legend pos=north east]
+\addtemporalpoints{B}
+\legend{HQNN,Fourier-free}
+\nextgroupplot[title={(b) $S_{2n}$}]
+\addtemporalpoints{S2n}
+\end{groupplot}
+\end{tikzpicture}
+\endgroup

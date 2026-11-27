@@ -1,0 +1,58 @@
+\begingroup
+\newcommand{\addmodelintervals}[2]{%
+  \addplot[black!60,densely dashed,no marks] coordinates {(0,-.50) (0,5.50)};
+  \addplot[only marks,mark=*,mark size=1.55pt,spectralBlue,
+    error bars/.cd,x dir=both,x explicit,error mark=none]
+    table[x=delta,y=position,
+      x error minus expr=\thisrow{delta}-\thisrow{lower},
+      x error plus expr=\thisrow{upper}-\thisrow{delta}]
+    {\spectraldata/comparison_#1_#2.dat};
+}
+\pgfplotsset{
+  binding differences/.style={
+    xmin=-2.48,xmax=.36,xtick={-2.4,-1.6,-.8,0},xlabel={$\Delta\mathrm{RMSE}(B)$ (MeV)},
+  },
+  separation differences/.style={
+    xmin=-1.02,xmax=.29,xtick={-.8,-.4,0},xlabel={$\Delta\mathrm{RMSE}(S_{2n})$ (MeV)},
+  },
+  model labels/.style={
+    yticklabels={Fourier-free,Fourier-even,
+      Fourier-additive,KRR,MLP-801,MLP-237},
+  },
+}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=3 by 2,horizontal sep=.075\linewidth,vertical sep=.096\linewidth},
+  spectral six,height=.175\linewidth,grid=major,xmajorgrids,
+  ymajorgrids=false,ymin=-.50,ymax=5.50,
+  ytick={0,1,2,3,4,5},ytick style={draw=none},
+]
+\nextgroupplot[
+  title={(a) Interpolation},
+  model labels,binding differences,
+]
+\addmodelintervals{interpolation}{B}
+\nextgroupplot[
+  title={(b) Neutron-rich},
+  yticklabel=\empty,binding differences,
+]
+\addmodelintervals{neutron_rich}{B}
+\nextgroupplot[
+  title={(c) Temporal},yticklabel=\empty,binding differences,
+]
+\addmodelintervals{temporal}{B}
+\nextgroupplot[
+  model labels,separation differences,
+]
+\addmodelintervals{interpolation}{S2n}
+\nextgroupplot[
+  yticklabel=\empty,separation differences,
+]
+\addmodelintervals{neutron_rich}{S2n}
+\nextgroupplot[
+  yticklabel=\empty,separation differences,
+]
+\addmodelintervals{temporal}{S2n}
+\end{groupplot}
+\end{tikzpicture}
+\endgroup

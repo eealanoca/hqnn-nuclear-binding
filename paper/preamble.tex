@@ -1,0 +1,30 @@
+% Omit local input filenames and build times from the distributed PDFs.
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\relax\fi
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\relax\fi
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{\rmdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{placeins}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\dbltopfraction}{0.90}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.74}
+\renewcommand{\dblfloatpagefraction}{0.76}
+\usepackage[hidelinks,unicode]{hyperref}
+\biboptions{sort&compress}
+\newcommand{\Spectral}[1]{\csname spectral-#1\endcsname}
+\newcommand{\spectralroot}{../figures/spectral}
+\newcommand{\spectralfigure}[2][\linewidth]{%
+  \includegraphics[width=#1]{\spectralroot/#2.pdf}%
+}
+\newenvironment{partitionfigure}{\begin{figure*}[!tbp]}{\end{figure*}}
+\newcommand{\partitiongraphic}{\spectralfigure{splits}}
+\input{spectral_results}

@@ -1,0 +1,97 @@
+\appendix
+
+\section{Fourier coefficients and validation rule}
+\label{app:math}
+
+\subsection{Projection of the readout}
+
+For \(\mathbf a=(a_0,\ldots,a_3)\), let \(P_{\mathbf a}=\bigotimes_jP_{a_j}\) with \((P_0,P_1,P_2)=(\mathbb{I},X,Z)\). Expanding the encoded density matrix gives
+\begin{equation}
+\rho(\boldsymbol\phi)=
+\frac{1}{16}\sum_{\mathbf a}
+2^{-d(\mathbf a)/2}\,P_{\mathbf a}
+\prod_j u_{a_j}(\phi_j).
+\label{eq:densityExpansion}
+\end{equation}
+Tracing with \(U^\dagger O U\) yields the coefficient
+\begin{equation}
+c_{\mathbf a}=
+2^{-4-d(\mathbf a)/2}
+\operatorname{Tr}(U^\dagger O U P_{\mathbf a}).
+\label{eq:pauliProjection}
+\end{equation}
+All coefficients depend on the same effective observable \(U^\dagger O U\). In particular, \(c_{\mathbf 0}=b\) because the Pauli readout operators are traceless. The discrete projection in Eq.~\eqref{eq:quadrature} follows from orthogonality on the one-angle grid \(\mathcal G_1=\{0,\pm2\pi/3\}\),
+\begin{equation}
+\frac13\sum_{t\in\mathcal G_1}u_a(t)u_b(t)=\delta_{ab}.
+\end{equation}
+On this grid, the sine, cosine and their product each have zero mean. Both trigonometric functions have mean square \(1/2\), which fixes their normalization in Eq.~\eqref{eq:fourier}. Since the grid weights factorize across angles, the same orthogonality holds for the product basis on \(\mathcal G\).
+
+The simulator constructs the \(16\times16\) matrix \(U\) from tensor products of single-qubit rotations and CNOT permutations. For each of the 81 encoded grid states, it computes the four Pauli-\(Z\) expectations directly from the final state probabilities. The readout and projection then give differentiable coefficients for use during training. We checked this implementation against direct PennyLane simulation at the same parameter values using 128 random inputs in double precision. The maximum absolute difference was \(8.9\times10^{-16}\) across outputs and \(8.5\times10^{-14}\) across components of the parameter gradient of their sum.
+
+\subsection{Attenuation and error differences}
+
+Expanding Eq.~\eqref{eq:lambda} gives \(J(\lambda)=J(0)-2\lambda C+\lambda^2 Q\), where
+\begin{equation}
+\begin{aligned}
+C &= \langle He\rangle_{\mathcal V}+
+     \langle(DH)(De)\rangle_{\mathcal P_{\mathcal V}},\\
+Q &= \langle H^2\rangle_{\mathcal V}+
+     \langle(DH)^2\rangle_{\mathcal P_{\mathcal V}} .
+\end{aligned}
+\label{eq:attenuationTerms}
+\end{equation}
+For \(Q>0\), the minimum on \([0,1]\) occurs at \(\lambda_*=\min(1,\max(0,C/Q))\). The same factor multiplies all coefficients of orders two through four within a fit.
+
+In the external test, write \((e_Y,h_Y)=(e,H)\) for \(B\) and \((De,DH)\) for \(S_{2n}\). Adding the interaction terms changes the squared error by
+\begin{equation}
+(e_Y-h_Y)^2-e_Y^2=h_Y^2-2e_Yh_Y.
+\label{eq:errorBalance}
+\end{equation}
+The full readout reduces the pooled mean squared error when \(2\langle e_Y h_Y\rangle>\langle h_Y^2\rangle\) (Table~\ref{tab:balance}). On the neutron-rich holdout, \(2\langle e_Y h_Y\rangle\) is \(7.687\,{\rm MeV}^2\) for binding energies and \(0.513\,{\rm MeV}^2\) for separation energies. The corresponding reductions in mean squared error are \(5.524\) and \(0.196\,{\rm MeV}^2\). The smaller reduction for separation energies reflects both a smaller correction and its weaker cross term with the original error.
+
+\begin{table*}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Pooled terms of Eq.~\eqref{eq:errorBalance}, in \({\rm MeV}^2\). The change is full minus order-one MSE. Negative values denote improvement on adding the higher orders. Protocols follow Table~\ref{tab:deltas}.}
+\label{tab:balance}
+\begin{tabular}{crrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Binding energy \(B\)} & \multicolumn{3}{c}{Separation energy \(S_{2n}\)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Protocol & \(\langle h_Y^2\rangle\) & \(2\langle e_Yh_Y\rangle\) & Change
+ & \(\langle h_Y^2\rangle\) & \(2\langle e_Yh_Y\rangle\) & Change\\
+\midrule
+\SpectralBalance
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Partitions and settings}
+\label{app:protocol}
+
+Table~\ref{tab:splitdetails} lists the number of nuclides and eligible isotope pairs in each partition. Seed 42 determines the five interpolation folds. Within fold \(k=1,\ldots,5\), seed \(3100+k\) determines the validation subset. Neural fits use seeds 42, 101 and 202 for initialization and batch order. The KRR validation grid comprises \(\gamma\in\{0.03,0.1,0.3,1.0\}\) and \(\eta\in\{0.001,0.01,0.1\}\). LDM and KRR predictions are deterministic within each partition. We used Python 3.10.22, PyTorch 2.14.1+cpu and PennyLane 0.42.3.
+
+\begin{table*}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Partition sizes. \(V_S\) counts separation-energy pairs wholly in validation. \(T_S\) counts test centers with an eligible partner, of which \(T_{S,\rm fit}\) had the \(N-2\) partner in training.}
+\label{tab:splitdetails}
+\begin{tabular}{crrrrrrr}
+\toprule
+Protocol & Fold & Train & Validation & Test & \(V_S\) & \(T_S\) & \(T_{S,\rm fit}\)\\
+\midrule
+\SpectralSplits
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Temporal residuals by neutron number}
+
+Figure~\ref{fig:temporal} shows how prediction errors vary with neutron number in the temporal test. Each point averages signed errors over seeds. The RMSE in Table~\ref{tab:metrics} uses the squared error of each individual prediction. The temporal \(S_{2n}\) test contains \Spectral{temporal-S2n-n} pairs from \Spectral{temporal-S2n-chains} isotopic chains, of which \Spectral{temporal-neighbor-fit} pairs have an \(N-2\) partner in training. Nuclides with an estimated mass in AME2016 enter the temporal test if AME2020 gives an experimental value and the selection criteria are met.
+
+\begin{figure*}[!htbp]
+\centering
+\spectralfigure[.85\linewidth]{temporal_errors}
+\caption{Signed error \(\widehat Y-Y\) in the temporal test against neutron number for (a) binding and (b) two-neutron separation. Each point is the mean signed error of three seed predictions for a single nuclide.}
+\label{fig:temporal}
+\end{figure*}
+
+\FloatBarrier

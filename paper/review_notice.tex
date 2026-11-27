@@ -1,0 +1,29 @@
+\usepackage{fancyhdr}
+\usepackage{transparent}
+\setlength{\headheight}{15pt}
+\newcommand{\reviewnotetext}{This manuscript has not yet undergone peer review.}
+\newcommand{\reviewheader}{%
+  \raisebox{24pt}[0pt][0pt]{%
+    \small\bfseries\transparent{0.52}PREPRINT}%
+}
+\fancypagestyle{peerreview}{%
+  \fancyhf{}%
+  \fancyhead[C]{\reviewheader}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\fancypagestyle{pprintTitle}{%
+  \fancyhf{}%
+  \fancyhead[C]{\reviewheader}%
+  \fancyfoot[L]{%
+    \raisebox{15pt}[0pt][0pt]{%
+      \footnotesize\begin{tabular}[b]{@{}l@{}}
+        Correspondence \href{mailto:eealanoca1@umsa.bo}{eealanoca1@umsa.bo}\\[1pt]
+        \reviewnotetext
+      \end{tabular}}%
+  }%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
